@@ -1,6 +1,6 @@
 import { initializeApp, getApps } from "firebase/app";
 import { getAuth } from "firebase/auth";
-import { getFirestore } from "firebase/firestore";
+import { initializeFirestore } from "firebase/firestore";
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "AIzaSyDnt7_5qaemOPfE0yLyOs-a2v1DRkzZqh0",
@@ -15,5 +15,6 @@ const firebaseConfig = {
 export const isFirebaseConfigured = Boolean(firebaseConfig.projectId && firebaseConfig.appId);
 export const firebaseApp = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
 export const firebaseAuth = getAuth(firebaseApp);
-export const firestore = getFirestore(firebaseApp);
+// Explicit initialization avoids provider lookup failures in optimized Vite builds.
+export const firestore = initializeFirestore(firebaseApp, { ignoreUndefinedProperties: true });
 export { firebaseConfig };

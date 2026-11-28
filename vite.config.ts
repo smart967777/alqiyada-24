@@ -46,6 +46,7 @@ export default defineConfig(({ mode }) => ({
     }),
   ].filter(Boolean),
   resolve: {
+    dedupe: ["@firebase/app", "@firebase/component", "@firebase/util"],
     alias: {
       "@": path.resolve(__dirname, "./src"),
     },
