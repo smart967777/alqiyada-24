@@ -35,7 +35,15 @@ const ArticlePage = () => {
       if (!data) { const byId = await getDoc(doc(firestore, "articles", slug)); data = byId.exists() ? { id: byId.id, ...byId.data() } : null; }
       setArticle(data as DBArticle | null);
       setLoading(false);
-      if (data?.source_id) { const src = await getDoc(doc(firestore, "news_sources", data.source_id)); if (src.exists()) setSourceInfo(src.data() as SourceInfo); }
+      if (data?.source_id) {
+        try {
+          const src = await getDoc(doc(firestore, "news_sources", data.source_id));
+          if (src.exists()) setSourceInfo(src.data() as SourceInfo);
+        } catch {
+          // Source metadata is optional for public readers; the article remains readable.
+          setSourceInfo(null);
+        }
+      }
       if (data) {
         const relatedSnapshot = await getDocs(query(collection(firestore, "articles"), where("language", "==", data.language)));
         const relatedData = relatedSnapshot.docs.map((item) => ({ id: item.id, ...item.data() })).filter((item: any) => item.is_published !== false && item.id !== data.id).slice(0, 6);
