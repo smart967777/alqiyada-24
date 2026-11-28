@@ -17,7 +17,6 @@ const AdminAiTools = lazy(() => import("./pages/AdminAiTools"));
 const AdminTrending = lazy(() => import("./pages/AdminTrending"));
 const AdminSettings = lazy(() => import("./pages/AdminSettings"));
 const AdminRadio = lazy(() => import("./pages/AdminRadio"));
-import AdminQuickAccess from "./components/AdminQuickAccess";
 import ArticlePage from "./pages/ArticlePage";
 import NewsArchive from "./pages/NewsArchive";
 import ErrorBoundary from "./components/ErrorBoundary";
@@ -39,7 +38,6 @@ const App = () => (
       <Toaster />
       <Sonner />
         <BrowserRouter basename={import.meta.env.BASE_URL}>
-        <AdminQuickAccess />
         <Routes>
           <Route path="/" element={<Index />} />
           <Route path="/article/:slug" element={<ArticlePage />} />
