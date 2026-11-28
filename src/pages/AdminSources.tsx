@@ -98,7 +98,7 @@ const AdminSources = () => {
   const findDuplicates = (sourceList: Source[]) => {
     const urlMap = new Map<string, Source[]>();
     sourceList.forEach((s) => {
-      const key = s.fetch_url.toLowerCase().trim();
+      const key = String(s.fetch_url || s.url || "").toLowerCase().trim();
       if (!urlMap.has(key)) urlMap.set(key, []);
       urlMap.get(key)!.push(s);
     });
@@ -621,7 +621,7 @@ const AdminSources = () => {
                           {source.hide_original_source && <EyeOff className="w-3 h-3 inline mr-1 text-amber-400" />}
                         </p>
                         <p className="text-xs" style={{ color: "hsl(var(--admin-text-muted))" }}>
-                          {source.fetch_method.toUpperCase()} · {source.language === "ar" ? "عربي" : "English"} · {source.articles_count} مقال · كل {source.fetch_interval_minutes} دقيقة
+                          {String(source.fetch_method || "rss").toUpperCase()} · {source.language === "ar" ? "عربي" : "English"} · {source.articles_count || 0} مقال · كل {source.fetch_interval_minutes || 0} دقيقة
                           {source.assigned_category && ` · قسم: ${source.assigned_category}`}
                           {source.alt_source_name && ` · بديل: ${source.alt_source_name}`}
                         </p>
