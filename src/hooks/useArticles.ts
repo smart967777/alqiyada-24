@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { collection, getDocs, onSnapshot, query, where, type QuerySnapshot, type DocumentData } from "firebase/firestore";
+import { collection, getDocs, limit, onSnapshot, orderBy, query, type QuerySnapshot, type DocumentData } from "firebase/firestore";
 import { firestore } from "@/integrations/firebase/client";
 
 export interface DBArticle {
@@ -11,7 +11,9 @@ export interface DBArticle {
 }
 
 const PAGE_SIZE = 30;
+const LIVE_ARTICLES_LIMIT = 120;
 const articlesCollection = collection(firestore, "articles");
+const latestArticlesQuery = query(articlesCollection, orderBy("published_at", "desc"), limit(LIVE_ARTICLES_LIMIT));
 const cacheKey = (language: string) => `alqiyada24:articles:${language}:v2`;
 
 const asArticle = (id: string, value: Record<string, any>): DBArticle => ({
@@ -40,13 +42,13 @@ const articleTime = (article: DBArticle) => {
   return Number.isFinite(timestamp) ? timestamp : 0;
 };
 
-const fromSnapshot = (snapshot: QuerySnapshot<DocumentData>) => uniqueArticles(
-  snapshot.docs.map((d) => asArticle(d.id, d.data())).filter((article) => article.is_published),
+const fromSnapshot = (snapshot: QuerySnapshot<DocumentData>, language: string) => uniqueArticles(
+  snapshot.docs.map((d) => asArticle(d.id, d.data())).filter((article) => article.is_published && article.language === language),
 ).sort((a, b) => articleTime(b) - articleTime(a));
 
 const readArticles = async (language: string) => {
-  const snapshot = await getDocs(query(articlesCollection, where("language", "==", language)));
-  return fromSnapshot(snapshot);
+  const snapshot = await getDocs(latestArticlesQuery);
+  return fromSnapshot(snapshot, language);
 };
 
 const readCache = (language: string): DBArticle[] => {
@@ -99,9 +101,8 @@ export function useArticles(language = "ar", page = 1) {
     setArticles(cached.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE));
     setLoading(cached.length === 0);
 
-    const articlesQuery = query(articlesCollection, where("language", "==", language));
-    const unsubscribe = onSnapshot(articlesQuery, (snapshot) => {
-      applyArticles(fromSnapshot(snapshot));
+    const unsubscribe = onSnapshot(latestArticlesQuery, (snapshot) => {
+      applyArticles(fromSnapshot(snapshot, language));
     }, (error) => {
       console.error("Firebase realtime error:", error);
       void fetchArticles();
@@ -121,8 +122,8 @@ export function useBreakingNews(language = "ar") {
       catch (e) { console.error("Firebase breaking news error:", e); }
     };
     void load();
-    const unsubscribe = onSnapshot(query(articlesCollection, where("language", "==", language)), (snapshot) => {
-      if (!cancelled) { const all = fromSnapshot(snapshot); writeCache(language, all); setArticles(all.slice(0, 10)); }
+    const unsubscribe = onSnapshot(latestArticlesQuery, (snapshot) => {
+      if (!cancelled) { const all = fromSnapshot(snapshot, language); writeCache(language, all); setArticles(all.slice(0, 10)); }
     }, (e) => console.error("Firebase breaking realtime error:", e));
     return () => { cancelled = true; unsubscribe(); };
   }, [language]);
