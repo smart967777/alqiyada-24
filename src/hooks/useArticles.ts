@@ -11,7 +11,7 @@ export interface DBArticle {
 }
 
 const PAGE_SIZE = 30;
-const LIVE_ARTICLES_LIMIT = 120;
+const LIVE_ARTICLES_LIMIT = 60;
 const articlesCollection = collection(firestore, "articles");
 const latestArticlesQuery = query(articlesCollection, orderBy("published_at", "desc"), limit(LIVE_ARTICLES_LIMIT));
 const cacheKey = (language: string) => `alqiyada24:articles:${language}:v2`;
@@ -117,11 +117,6 @@ export function useBreakingNews(language = "ar") {
   const [articles, setArticles] = useState<DBArticle[]>(() => readCache(language).slice(0, 10));
   useEffect(() => {
     let cancelled = false;
-    const load = async () => {
-      try { const all = await readArticles(language); if (!cancelled) { writeCache(language, all); setArticles(all.slice(0, 10)); } }
-      catch (e) { console.error("Firebase breaking news error:", e); }
-    };
-    void load();
     const unsubscribe = onSnapshot(latestArticlesQuery, (snapshot) => {
       if (!cancelled) { const all = fromSnapshot(snapshot, language); writeCache(language, all); setArticles(all.slice(0, 10)); }
     }, (e) => console.error("Firebase breaking realtime error:", e));
