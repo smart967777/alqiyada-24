@@ -214,6 +214,7 @@
 
 .urgent-ticker-track {
   animation: urgent-ticker-scroll 42s linear infinite;
+  direction: ltr;
   will-change: transform;
 }
 
