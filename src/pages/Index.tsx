@@ -36,7 +36,7 @@ const formatTime = (date: Date) => new Intl.DateTimeFormat("ar", {
 }).format(date);
 
 const Index = () => {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -44,9 +44,9 @@ const Index = () => {
   const initialSection = (searchParams.get("section") || "ar") as "ar" | "en";
   const [activeSection, setActiveSection] = useState<"ar" | "en">(initialSection);
   const [activeCategory, setActiveCategory] = useState(initialSection === "ar" ? "الرئيسية" : "All");
-  const [page] = useState(Number(searchParams.get("page") || 1));
+  const page = Math.max(1, Number(searchParams.get("page") || 1));
   const isAr = activeSection === "ar";
-  const { articles, loading, totalCount } = useArticles(activeSection, page);
+  const { articles, loading, totalCount, totalPages } = useArticles(activeSection, page);
   const categories = isAr ? arCategories : enCategories;
 
   useEffect(() => {
@@ -76,8 +76,29 @@ const Index = () => {
   const selectCategory = (category: string) => {
     setActiveCategory(category);
     setMenuOpen(false);
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.delete("page");
+    setSearchParams(nextParams, { replace: true });
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
+
+  const setPage = (nextPage: number) => {
+    const nextParams = new URLSearchParams(searchParams);
+    if (nextPage > 1) nextParams.set("page", String(nextPage));
+    else nextParams.delete("page");
+    setSearchParams(nextParams, { replace: true });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const pageNumbers = (() => {
+    if (totalPages <= 7) return Array.from({ length: totalPages }, (_, index) => index + 1);
+    const numbers: (number | "ellipsis")[] = [1];
+    if (page > 3) numbers.push("ellipsis");
+    for (let number = Math.max(2, page - 1); number <= Math.min(totalPages - 1, page + 1); number++) numbers.push(number);
+    if (page < totalPages - 2) numbers.push("ellipsis");
+    numbers.push(totalPages);
+    return numbers;
+  })();
 
   return (
     <ErrorBoundary>
@@ -125,6 +146,7 @@ const Index = () => {
           <NewsSlider articles={sliderArticles} now={now} />
           <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-center"><div><div className="mb-2 flex items-center gap-2 text-xs font-black uppercase tracking-[0.18em] text-[#c14532]"><TrendingUp size={15} /> الأكثر متابعة</div><h2 className="text-2xl font-black sm:text-3xl">آخر الأخبار</h2></div><div className="flex gap-2 overflow-x-auto pb-1">{categories.map((category) => <button key={category} onClick={() => setActiveCategory(category)} className={`shrink-0 rounded-full border px-4 py-2 text-xs font-bold transition ${activeCategory === category ? "border-[#10233c] bg-[#10233c] text-white dark:border-[#c9943e] dark:bg-[#c9943e]" : "border-slate-200 bg-white text-slate-500 hover:border-[#c9943e] dark:border-slate-700 dark:bg-[#111c2c]"}`}>{category}</button>)}</div></div>
           {loading ? <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"><div className="h-72 animate-pulse rounded-3xl bg-slate-200 dark:bg-slate-800" /><div className="h-72 animate-pulse rounded-3xl bg-slate-200 dark:bg-slate-800" /><div className="h-72 animate-pulse rounded-3xl bg-slate-200 dark:bg-slate-800" /></div> : feed.length ? <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{feed.map((item, index) => <Link key={item.id} to={`/article/${item.slug || item.id}`} className={`group overflow-hidden rounded-3xl border border-slate-200 bg-white transition hover:-translate-y-1 hover:shadow-xl hover:shadow-slate-900/10 dark:border-slate-800 dark:bg-[#111c2c] ${item.image_url ? "sm:col-span-1" : ""}`}>{item.image_url && <div className="relative aspect-[16/9] overflow-hidden"><SafeImage src={item.image_url} alt={item.title} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" /><span className="absolute right-3 top-3 rounded-full bg-white/90 px-3 py-1 text-[11px] font-black text-[#10233c]">{item.category || "عام"}</span></div>}<div className="p-5"><div className="mb-3 flex items-center gap-2 text-xs text-slate-400"><Clock3 size={13} /> {relativeTime(item.published_at, now)}</div><h3 className="line-clamp-3 text-lg font-black leading-7">{item.title}</h3><p className="mt-3 line-clamp-2 text-sm leading-6 text-slate-500 dark:text-slate-400">{item.description || "تغطية خاصة وتحليل موجز لأبرز تفاصيل الخبر."}</p><span className="mt-5 inline-flex items-center gap-2 text-xs font-black text-[#c9943e]">اقرأ القصة <ArrowLeft size={14} /></span></div></Link>)}</div> : <div className="rounded-3xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center dark:border-slate-700 dark:bg-[#111c2c]"><div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-50 text-[#c9943e] dark:bg-amber-950/30"><Sparkles /></div><h3 className="text-xl font-black">المنصة جاهزة لاستقبال الأخبار</h3><p className="mx-auto mt-3 max-w-md text-sm leading-7 text-slate-500">ستظهر القصص الجديدة تلقائيًا عند وصولها من المصادر.</p></div>}
+          {!loading && totalPages > 1 && <nav className="mt-10 flex flex-wrap items-center justify-center gap-2" aria-label="ترقيم صفحات الأخبار"><button onClick={() => setPage(page - 1)} disabled={page <= 1} className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-600 transition hover:border-[#c9943e] disabled:cursor-not-allowed disabled:opacity-35 dark:border-slate-700 dark:bg-[#111c2c] dark:text-slate-300">السابق</button>{pageNumbers.map((number, index) => number === "ellipsis" ? <span key={`ellipsis-${index}`} className="px-1 text-slate-400">…</span> : <button key={number} onClick={() => setPage(number)} aria-current={number === page ? "page" : undefined} className={`h-10 min-w-10 rounded-xl px-3 text-sm font-black transition ${number === page ? "bg-[#10233c] text-white dark:bg-[#c9943e]" : "border border-slate-200 bg-white text-slate-600 hover:border-[#c9943e] dark:border-slate-700 dark:bg-[#111c2c] dark:text-slate-300"}`}>{number}</button>)}<button onClick={() => setPage(page + 1)} disabled={page >= totalPages} className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-600 transition hover:border-[#c9943e] disabled:cursor-not-allowed disabled:opacity-35 dark:border-slate-700 dark:bg-[#111c2c] dark:text-slate-300">التالي</button></nav>}
           <section className="mt-12 grid gap-4 border-y border-slate-200 py-6 sm:grid-cols-3 dark:border-slate-800"><div><div className="text-2xl font-black text-[#10233c] dark:text-white">{totalCount || "—"}</div><div className="mt-1 text-xs font-bold text-slate-500">قصة في الأرشيف</div></div><div><div className="text-2xl font-black text-[#c9943e]">24/7</div><div className="mt-1 text-xs font-bold text-slate-500">تغطية مستمرة</div></div><div><div className="text-2xl font-black text-[#10233c] dark:text-white">عربي</div><div className="mt-1 text-xs font-bold text-slate-500">منصة مستقلة بصوت واضح</div></div></section>
         </main>
         <footer className="bg-[#081b35] px-4 py-10 text-white"><div className="mx-auto flex max-w-7xl flex-col justify-between gap-8 sm:flex-row sm:items-end"><div className="flex items-center gap-4"><img src="/assets/alqiyada24-logo.png" alt="القيادة 24" className="h-12 w-auto rounded-lg bg-white p-1" /><p className="max-w-sm text-sm leading-7 text-slate-400">نحو صحافة عربية أكثر وضوحًا، وأقرب إلى القارئ، وأبعد عن ضجيج العناوين.</p></div><div className="flex gap-5 text-sm font-bold text-slate-300"><Link to="/archive" className="hover:text-amber-300">الأرشيف</Link><a href="mailto:hello@nawaqes7.github.io/shibam" className="hover:text-amber-300">تواصل معنا</a></div></div><div className="mx-auto mt-8 max-w-7xl border-t border-white/10 pt-5 text-xs text-slate-500">© {now.getFullYear()} القيادة 24. جميع الحقوق محفوظة.</div></footer>
