@@ -40,14 +40,17 @@ async function main() {
       const response = await fetch(source.fetch_url || source.url, { headers: { "User-Agent": "Alqiada24NewsBot/1.0" }, signal: AbortSignal.timeout(15000) });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const xml = await response.text();
-      let fetched = 0;
-      for (const item of entries(xml).map((e) => parse(e, source)).filter(Boolean).slice(0, 40)) {
-        const ref = db.collection("articles").doc(item.slug);
-        if (!(await ref.get()).exists) { await ref.set(item); fetched++; }
+      const items = entries(xml).map((e) => parse(e, source)).filter(Boolean).slice(0, 40);
+      const batch = db.batch();
+      for (const item of items) {
+        // The deterministic slug keeps the same source item in the same document.
+        // Using a batch avoids one Firestore read per RSS item on every run.
+        batch.set(db.collection("articles").doc(item.slug), item);
       }
-      await doc.ref.update({ last_fetched_at: new Date().toISOString(), articles_count: admin.firestore.FieldValue.increment(fetched), last_error: null });
-      total += fetched; ok++;
-      console.log(`${source.name || source.url}: ${fetched} new articles`);
+      if (items.length) await batch.commit();
+      await doc.ref.update({ last_fetched_at: new Date().toISOString(), last_error: null });
+      total += items.length; ok++;
+      console.log(`${source.name || source.url}: ${items.length} articles processed`);
     } catch (error) {
       await doc.ref.update({ last_fetched_at: new Date().toISOString(), last_error: String(error.message || error) });
       console.error(`${source.name || source.url}: ${error.message || error}`);
