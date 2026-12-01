@@ -6,10 +6,39 @@ if (!credentials) throw new Error("FIREBASE_SERVICE_ACCOUNT is not set");
 admin.initializeApp({ credential: admin.credential.cert(JSON.parse(credentials)) });
 const db = admin.firestore();
 
-const clean = (value = "") => String(value)
-  .replace(/<[^>]*>/g, " ")
-  .replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&quot;/gi, '"')
-  .replace(/&#39;|&apos;/gi, "'").replace(/\s+/g, " ").trim();
+const decodeEntities = (value = "") => String(value)
+  .replace(/&nbsp;|&#160;/gi, " ").replace(/&amp;/gi, "&").replace(/&quot;|&#34;/gi, '"')
+  .replace(/&#39;|&apos;|&#x27;/gi, "'").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">")
+  .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code)))
+  .replace(/&#x([\da-f]+);/gi, (_, code) => String.fromCodePoint(parseInt(code, 16)));
+const clean = (value = "") => decodeEntities(String(value)
+  .replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<noscript[\s\S]*?<\/noscript>/gi, " ")
+  .replace(/<[^>]*>/g, " "))
+  .replace(/[\u0000-\u001F\u007F\u200B-\u200D\uFEFF]/g, " ")
+  .replace(/\s+/g, " ").trim();
+const removeUnwantedBlocks = (html = "") => String(html)
+  .replace(/<(script|style|noscript|iframe|svg|form|nav|footer|header|aside)[^>]*>[\s\S]*?<\/\1>/gi, " ")
+  .replace(/<(?:div|section|aside|p|span)[^>]*(?:class|id)=["'][^"']*(?:ad[sx]?|advert|banner|promo|sponsor|social|share|related|recommend|newsletter|cookie|popup|outbrain|taboola)[^"']*["'][^>]*>[\s\S]*?<\/(?:div|section|aside|p|span)>/gi, " ");
+const extractArticleText = (html = "") => {
+  const source = removeUnwantedBlocks(html);
+  const selectors = [
+    /<article\b[^>]*>([\s\S]*?)<\/article>/i,
+    /<(?:div|section)\b[^>]*(?:itemprop=["']articleBody["']|class|id)=["'][^"']*(?:article[-_ ]?(?:body|content)|story[-_ ]?body|entry[-_ ]?content|post[-_ ]?content|articleBody)[^"']*["'][^>]*>([\s\S]*?)<\/(?:div|section)>/i,
+    /<main\b[^>]*>([\s\S]*?)<\/main>/i,
+  ];
+  const match = selectors.map((pattern) => source.match(pattern)).find(Boolean);
+  return clean(match ? match[1] : source).slice(0, 30000);
+};
+const fetchFullArticle = async (url, fallback) => {
+  try {
+    const response = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (compatible; Alqiada24NewsBot/1.0)" }, signal: AbortSignal.timeout(9000) });
+    if (!response.ok) return fallback;
+    const text = extractArticleText(await response.text());
+    return text.length >= 240 ? text : fallback;
+  } catch {
+    return fallback;
+  }
+};
 const stripTracking = (url = "") => { try { const u = new URL(url); ["utm_source","utm_medium","utm_campaign","utm_term","utm_content","fbclid","gclid"].forEach((k) => u.searchParams.delete(k)); return u.toString().replace(/\/$/, ""); } catch { return String(url).trim(); } };
 const hash = (value) => crypto.createHash("sha256").update(value).digest("hex").slice(0, 32);
 const tag = (xml, name) => { const m = xml.match(new RegExp(`<${name}(?:\\s[^>]*)?>([\\s\\S]*?)</${name}>`, "i")); return m ? clean(m[1].replace(/<!\[CDATA\[|\]\]>/g, "")) : ""; };
@@ -41,6 +70,9 @@ async function main() {
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const xml = await response.text();
       const items = entries(xml).map((e) => parse(e, source)).filter(Boolean).slice(0, 40);
+      const fullArticleCount = Math.min(items.length, 12);
+      const fullArticles = await Promise.all(items.slice(0, fullArticleCount).map((item) => fetchFullArticle(item.url, item.content || item.description)));
+      fullArticles.forEach((fullContent, index) => { if (fullContent) items[index].content = fullContent; });
       const batch = db.batch();
       for (const item of items) {
         // The deterministic slug keeps the same source item in the same document.
