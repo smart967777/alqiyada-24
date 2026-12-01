@@ -41,7 +41,6 @@ const Index = () => {
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [now, setNow] = useState(() => new Date());
-  const [tickerIndex, setTickerIndex] = useState(0);
   const initialSection = (searchParams.get("section") || "ar") as "ar" | "en";
   const [activeSection, setActiveSection] = useState<"ar" | "en">(initialSection);
   const [activeCategory, setActiveCategory] = useState(initialSection === "ar" ? "الرئيسية" : "All");
@@ -68,11 +67,6 @@ const Index = () => {
   const tickerArticles = articles.slice(0, 10);
   const sliderArticles = articles.filter((item) => item.image_url?.trim()).slice(0, 10);
 
-  useEffect(() => {
-    if (tickerArticles.length <= 1) return;
-    const timer = window.setInterval(() => setTickerIndex((value) => (value + 1) % tickerArticles.length), 5000);
-    return () => window.clearInterval(timer);
-  }, [tickerArticles.length]);
   const latestContentUpdate = articles.reduce<string | null>((latest, item) => {
     if (!item.published_at) return latest;
     if (!latest || new Date(item.published_at) > new Date(latest)) return item.published_at;
@@ -124,7 +118,7 @@ const Index = () => {
               {query && <div className="absolute inset-x-0 top-full z-30 mt-2 max-h-80 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-2xl dark:border-slate-700 dark:bg-[#111c2c]">{searchResults.length ? searchResults.map((item) => <Link key={item.id} to={`/article/${item.slug || item.id}`} onClick={() => setSearchOpen(false)} className="block rounded-xl p-3 hover:bg-slate-50 dark:hover:bg-slate-800"><span className="text-[11px] font-bold text-[#c9943e]">{item.category || "خبر"}</span><div className="mt-1 text-sm font-black">{item.title}</div></Link>) : <div className="p-4 text-center text-sm text-slate-500">لا توجد نتائج مطابقة</div>}</div>}
             </div>}
           </div>
-          <div className="border-t border-slate-100 dark:border-slate-800"><div className="mx-auto flex max-w-7xl items-center gap-3 overflow-hidden px-4 py-2.5 lg:px-8"><span className="flex shrink-0 items-center gap-2 text-xs font-black text-[#c14532]"><span className="h-2 w-2 animate-pulse rounded-full bg-[#c14532]" /> عاجل</span><span className="h-4 w-px shrink-0 bg-slate-200 dark:bg-slate-700" />{tickerArticles.length > 0 && <Link to={`/article/${tickerArticles[tickerIndex % tickerArticles.length].slug || tickerArticles[tickerIndex % tickerArticles.length].id}`} className="line-clamp-1 min-w-0 flex-1 text-xs font-bold text-slate-600 transition-opacity hover:text-[#c9943e] dark:text-slate-300">{tickerArticles[tickerIndex % tickerArticles.length].title}</Link>}</div></div>
+          <div className="border-t border-slate-100 dark:border-slate-800"><div className="mx-auto flex max-w-7xl items-center gap-3 overflow-hidden px-4 py-2.5 lg:px-8"><span className="flex shrink-0 items-center gap-2 text-xs font-black text-[#c14532]"><span className="h-2 w-2 animate-pulse rounded-full bg-[#c14532]" /> عاجل</span><span className="h-4 w-px shrink-0 bg-slate-200 dark:bg-slate-700" />{tickerArticles.length > 0 && <div className="min-w-0 flex-1 overflow-hidden" aria-label="آخر الأخبار العاجلة"><div className="urgent-ticker-track flex w-max items-center gap-12 whitespace-nowrap hover:[animation-play-state:paused]">{[0, 1].map((copy) => <div key={copy} className="flex shrink-0 items-center gap-12" aria-hidden={copy === 1}>{tickerArticles.map((item) => <Link key={`${copy}-${item.id}`} to={`/article/${item.slug || item.id}`} className="text-xs font-bold text-slate-600 transition-colors hover:text-[#c9943e] dark:text-slate-300">{item.title}</Link>)}</div>)}</div></div>}</div></div>
         </header>
 
         <main className="mx-auto max-w-7xl px-4 py-6 lg:px-8 lg:py-8">

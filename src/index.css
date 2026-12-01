@@ -211,3 +211,19 @@
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+.urgent-ticker-track {
+  animation: urgent-ticker-scroll 42s linear infinite;
+  will-change: transform;
+}
+
+@keyframes urgent-ticker-scroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .urgent-ticker-track {
+    animation: none;
+  }
+}
