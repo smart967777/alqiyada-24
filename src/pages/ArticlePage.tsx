@@ -18,6 +18,16 @@ interface SourceInfo {
   alt_source_url?: string;
 }
 
+const readCachedArticles = (): DBArticle[] => {
+  if (typeof window === "undefined") return [];
+  return ["ar", "en"].flatMap((language) => {
+    try {
+      const cached = JSON.parse(window.localStorage.getItem(`alqiyada24:articles:${language}:v2`) || "[]");
+      return Array.isArray(cached) ? cached : [];
+    } catch { return []; }
+  });
+};
+
 const ArticlePage = () => {
   const { slug } = useParams();
   const navigate = useNavigate();
@@ -30,9 +40,19 @@ const ArticlePage = () => {
   useEffect(() => {
     const fetchArticle = async () => {
       if (!slug) return;
-      const bySlug = await getDocs(query(collection(firestore, "articles"), where("slug", "==", slug)));
-      let data: any = bySlug.docs[0]?.data() ? { id: bySlug.docs[0].id, ...bySlug.docs[0].data() } : null;
-      if (!data) { const byId = await getDoc(doc(firestore, "articles", slug)); data = byId.exists() ? { id: byId.id, ...byId.data() } : null; }
+      const cachedArticles = readCachedArticles();
+      let data: any = cachedArticles.find((item) => item.slug === slug || item.id === slug) || null;
+      if (data) {
+        setArticle(data as DBArticle);
+        setLoading(false);
+      }
+      if (navigator.onLine !== false) try {
+        const bySlug = await getDocs(query(collection(firestore, "articles"), where("slug", "==", slug)));
+        data = bySlug.docs[0]?.data() ? { id: bySlug.docs[0].id, ...bySlug.docs[0].data() } : data;
+        if (!data) { const byId = await getDoc(doc(firestore, "articles", slug)); data = byId.exists() ? { id: byId.id, ...byId.data() } : null; }
+      } catch {
+        // Keep the locally cached article available when the network is unavailable.
+      }
       setArticle(data as DBArticle | null);
       setLoading(false);
       if (data?.source_id) {
@@ -45,8 +65,13 @@ const ArticlePage = () => {
         }
       }
       if (data) {
-        const relatedSnapshot = await getDocs(query(collection(firestore, "articles"), where("language", "==", data.language)));
-        const relatedData = relatedSnapshot.docs.map((item) => ({ id: item.id, ...item.data() })).filter((item: any) => item.is_published !== false && item.id !== data.id).slice(0, 6);
+        let relatedData: any[] = cachedArticles.filter((item: any) => item.is_published !== false && item.id !== data.id && item.language === data.language).slice(0, 6);
+        try {
+          const relatedSnapshot = await getDocs(query(collection(firestore, "articles"), where("language", "==", data.language)));
+          relatedData = relatedSnapshot.docs.map((item) => ({ id: item.id, ...item.data() })).filter((item: any) => item.is_published !== false && item.id !== data.id).slice(0, 6);
+        } catch {
+          // Cached related stories are enough for offline reading.
+        }
         setRelated(relatedData as DBArticle[]);
       }
     };

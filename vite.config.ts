@@ -37,6 +37,14 @@ export default defineConfig(({ mode }) => ({
               expiration: { maxEntries: 30, maxAgeSeconds: 60 * 60 * 24 * 365 },
             },
           },
+          {
+            urlPattern: /^https?:\/\/.*\.(?:png|jpe?g|webp|gif|svg)(?:\?.*)?$/i,
+            handler: "CacheFirst",
+            options: {
+              cacheName: "news-images",
+              expiration: { maxEntries: 120, maxAgeSeconds: 60 * 60 * 24 * 30 },
+            },
+          },
         ],
         navigateFallbackDenylist: [/^\/~oauth/],
         skipWaiting: true,

@@ -65,11 +65,11 @@ const SiteHeader = () => {
   return (
     <header className="sticky-header border-b border-border" ref={menuRef}>
       <div className="container mx-auto">
-        <div className="flex items-center justify-between py-3">
-          <div className="flex items-center gap-3">
-            <Link to="/" className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-2"><span className="grid h-10 w-10 place-items-center rounded-xl bg-accent text-lg font-black text-accent-foreground shadow-sm md:h-12 md:w-12">24</span><span className="text-xl font-black tracking-tight text-foreground md:text-2xl">القيادة <span className="text-accent">24</span></span></span>
-            </Link>
+          <div className="flex items-center justify-between py-3">
+            <div className="flex items-center gap-3">
+              <Link to="/" className="flex items-center rounded-2xl bg-white px-2 py-1 shadow-[0_8px_28px_rgba(16,35,60,0.12)] transition hover:-translate-y-0.5">
+                <img src="/assets/alqiyada24-logo.png" alt="القيادة 24" className="h-12 w-auto object-contain" />
+              </Link>
             <span className="live-badge hidden sm:inline-flex">
               <span className="w-1.5 h-1.5 rounded-full bg-accent-foreground" />
               مباشر
