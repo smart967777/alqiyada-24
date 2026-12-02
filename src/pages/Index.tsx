@@ -6,6 +6,7 @@ import ThemeToggle from "@/components/ThemeToggle";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import SafeImage from "@/components/SafeImage";
 import NewsSlider from "@/components/NewsSlider";
+import SiteFooter from "@/components/SiteFooter";
 
 const arCategories = ["الرئيسية", "سياسة", "اقتصاد", "تكنولوجيا", "رياضة", "ثقافة", "صحة", "علوم", "منوعات"];
 const enCategories = ["All", "Politics", "Economy", "Technology", "Sports", "Culture", "Health", "Science", "Entertainment"];
@@ -43,7 +44,8 @@ const Index = () => {
   const [now, setNow] = useState(() => new Date());
   const initialSection = (searchParams.get("section") || "ar") as "ar" | "en";
   const [activeSection, setActiveSection] = useState<"ar" | "en">(initialSection);
-  const [activeCategory, setActiveCategory] = useState(initialSection === "ar" ? "الرئيسية" : "All");
+  const requestedCategory = searchParams.get("category");
+  const [activeCategory, setActiveCategory] = useState(requestedCategory || (initialSection === "ar" ? "الرئيسية" : "All"));
   const page = Math.max(1, Number(searchParams.get("page") || 1));
   const isAr = activeSection === "ar";
   const { articles, loading, totalPages } = useArticles(activeSection, page);
@@ -53,6 +55,10 @@ const Index = () => {
     const timer = window.setInterval(() => setNow(new Date()), 1000);
     return () => window.clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    if (requestedCategory) setActiveCategory(requestedCategory);
+  }, [requestedCategory]);
 
   const filtered = useMemo(() => activeCategory === "الرئيسية" || activeCategory === "All"
     ? articles
@@ -161,7 +167,7 @@ const Index = () => {
             <div className="rounded-3xl bg-[#10233c] p-5 text-white shadow-xl shadow-[#10233c]/10"><div className="text-[11px] font-black uppercase tracking-[0.16em] text-[#e5b761]">القيادة 24</div><h2 className="mt-1 text-lg font-black">استكشف المزيد</h2><p className="mt-3 text-sm leading-7 text-slate-300">انتقل بين الصفحات للوصول إلى التغطية الأقدم، أو افتح الأرشيف لمشاهدة الأخبار مرتبة زمنيًا.</p><div className="mt-5 flex flex-wrap gap-2"><Link to="/archive" className="rounded-xl bg-[#c9943e] px-3 py-2 text-xs font-black text-[#10233c] transition hover:bg-[#e5b761]">فتح الأرشيف</Link>{page < totalPages && <button onClick={() => setPage(page + 1)} className="rounded-xl border border-white/20 px-3 py-2 text-xs font-black text-white transition hover:bg-white/10">الأخبار الأقدم</button>}</div></div>
           </section>
         </main>
-        <footer className="bg-[#081b35] px-4 py-10 text-white"><div className="mx-auto flex max-w-7xl flex-col justify-between gap-8 sm:flex-row sm:items-end"><div className="flex items-center gap-4"><img src="/assets/alqiyada24-logo.png" alt="القيادة 24" className="h-12 w-auto rounded-lg bg-white p-1" /><p className="max-w-sm text-sm leading-7 text-slate-400">نحو صحافة عربية أكثر وضوحًا، وأقرب إلى القارئ، وأبعد عن ضجيج العناوين.</p></div><div className="flex gap-5 text-sm font-bold text-slate-300"><Link to="/archive" className="hover:text-amber-300">الأرشيف</Link><a href="mailto:hello@nawaqes7.github.io/shibam" className="hover:text-amber-300">تواصل معنا</a></div></div><div className="mx-auto mt-8 max-w-7xl border-t border-white/10 pt-5 text-xs text-slate-500">© {now.getFullYear()} القيادة 24. جميع الحقوق محفوظة.</div></footer>
+        <SiteFooter />
       </div>
     </ErrorBoundary>
   );

@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
 
 const SiteFooter = () => {
   const [time, setTime] = useState(new Date());
@@ -34,7 +35,9 @@ const SiteFooter = () => {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           <div className="md:col-span-2">
             <div className="flex items-center gap-3 mb-3">
-              <div className="flex items-center gap-2"><span className="grid h-12 w-12 place-items-center rounded-xl bg-accent text-lg font-black text-accent-foreground">24</span><span className="text-2xl font-black">القيادة <span className="text-accent">24</span></span></div>
+              <Link to="/" className="inline-flex rounded-2xl bg-white px-2 py-1 transition hover:-translate-y-0.5">
+                <img src="/assets/alqiyada24-logo.png" alt="القيادة 24" className="h-12 w-auto object-contain" />
+              </Link>
             </div>
             <p className="text-sm text-primary-foreground/70 max-w-md leading-relaxed">
               القيادة 24، منصة إخبارية عربية مستقلة وموثوقة، نغطي الأخبار السياسية والاقتصادية والصحية والرياضية بتقارير واضحة وتحليلات عميقة.
@@ -45,7 +48,7 @@ const SiteFooter = () => {
             <ul className="space-y-2 text-sm text-primary-foreground/60">
               {["سياسة", "اقتصاد", "تكنولوجيا", "رياضة", "ثقافة"].map((s) => (
                 <li key={s}>
-                  <a href="#" className="hover:text-primary-foreground transition-colors">{s}</a>
+                  <Link to={`/?category=${encodeURIComponent(s)}`} className="hover:text-primary-foreground transition-colors">{s}</Link>
                 </li>
               ))}
             </ul>
@@ -53,10 +56,9 @@ const SiteFooter = () => {
           <div>
             <h4 className="font-semibold mb-3 text-sm">تواصل معنا</h4>
             <ul className="space-y-2 text-sm text-primary-foreground/60">
-              <li>info@alqiada24.com</li>
-              <li>تويتر / إكس</li>
-              <li>فيسبوك</li>
-              <li>يوتيوب</li>
+              <li><a href="mailto:info@alqiada24.com" className="hover:text-primary-foreground transition-colors">info@alqiada24.com</a></li>
+              <li><Link to="/archive" className="hover:text-primary-foreground transition-colors">أرشيف الأخبار</Link></li>
+              <li><Link to="/" className="hover:text-primary-foreground transition-colors">الصفحة الرئيسية</Link></li>
             </ul>
           </div>
         </div>

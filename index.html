@@ -7,6 +7,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="القيادة 24" />
+    <link rel="icon" type="image/png" href="%BASE_URL%assets/alqiyada24-favicon.png" />
 
     <!-- Manifest -->
     <link rel="manifest" href="%BASE_URL%manifest.json" />
@@ -17,14 +18,14 @@
 
     <!-- OG & Twitter -->
     <meta property="og:type" content="website" />
-    <meta property="og:image" content="https://storage.googleapis.com/gpt-engineer-file-uploads/4p9e4L4x1OZXGGggh6SBArEgizo1/social-images/social-1775533687851-٢٠٢٦٠٤٠٧_٠٦١٧٠٢_(3).webp">
+    <meta property="og:image" content="https://alqiyada-24.web.app/assets/alqiyada24-logo.png">
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="canonical" href="https://nawaqes7.github.io/shibam" />
+    <link rel="canonical" href="https://alqiyada-24.web.app/" />
     
     
     
     
-    <meta name="twitter:image" content="https://storage.googleapis.com/gpt-engineer-file-uploads/4p9e4L4x1OZXGGggh6SBArEgizo1/social-images/social-1775533687851-٢٠٢٦٠٤٠٧_٠٦١٧٠٢_(3).webp">
+    <meta name="twitter:image" content="https://alqiyada-24.web.app/assets/alqiyada24-logo.png">
     <meta property="og:title" content="القيادة 24 |  الخبر بدقة">
   <meta name="twitter:title" content="القيادة 24 |  الخبر بدقة">
   <meta property="og:description" content="القيادة 24 | تغطية إخبارية شاملة على مدار الساعة | متابعة دقيقة لأبرز الأخبار والتطورات في العالم العربي |  تقارير | تحليلات | أحدث المستجدات أولًا بأول">
@@ -32,19 +33,6 @@
 </head>
   <body>
     <div id="root"></div>
-    <script>
-      // Clear old service worker caches
-      if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.getRegistrations().then(regs => {
-          regs.forEach(r => {
-            if (r.active && r.active.scriptURL.includes('/sw.js')) {
-              r.unregister();
-              caches.keys().then(keys => keys.forEach(k => caches.delete(k)));
-            }
-          });
-        });
-      }
-    </script>
     <script type="module" src="src/main.tsx"></script>
   </body>
 </html>
