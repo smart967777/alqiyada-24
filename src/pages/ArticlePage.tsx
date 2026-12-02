@@ -110,6 +110,7 @@ const ArticlePage = () => {
   const cleanTitle = decodeHtmlEntities(article.title);
   const cleanDesc = decodeHtmlEntities(article.description);
   const cleanContent = cleanArticleContent(article.content);
+  const contentParagraphs = cleanContent.split(/\n{2,}/).map((paragraph) => paragraph.trim()).filter(Boolean);
 
   const hideSource = sourceInfo?.hide_original_source;
   const showAltSource = hideSource && sourceInfo?.alt_source_name;
@@ -163,16 +164,20 @@ const ArticlePage = () => {
       </Helmet>
 
       <SiteHeader />
-      <div className="container mx-auto py-6 max-w-4xl">
-        <button onClick={() => navigate(-1)} className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-4 bg-transparent border-none cursor-pointer">
+      <main className="container mx-auto max-w-5xl px-4 py-6 md:py-10">
+        <button onClick={() => navigate(-1)} className="mb-6 inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2 text-sm font-semibold text-muted-foreground transition-colors hover:border-primary hover:text-foreground">
           <ArrowRight className="w-4 h-4" />
           {isAr ? "العودة للسابق" : "Go Back"}
         </button>
 
-        <article>
-          <span className="text-xs font-semibold text-urgent">{article.category}</span>
-          <h1 className="text-2xl md:text-4xl font-bold text-foreground leading-tight mt-2 mb-4">{cleanTitle}</h1>
-          <div className="flex items-center gap-4 text-sm text-muted-foreground mb-6">
+        <article className="mx-auto max-w-4xl overflow-hidden rounded-[2rem] border border-border bg-card shadow-sm">
+          <header className="border-b border-border px-5 pb-7 pt-7 md:px-10 md:pb-9 md:pt-10">
+            <div className="mb-4 flex flex-wrap items-center gap-2 text-xs font-bold">
+              <span className="rounded-full bg-primary/10 px-3 py-1.5 text-primary">{article.category || "أخبار"}</span>
+              <span className="text-muted-foreground">القيادة 24</span>
+            </div>
+            <h1 className="max-w-3xl text-3xl font-black leading-[1.35] tracking-tight text-foreground md:text-5xl">{cleanTitle}</h1>
+            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm text-muted-foreground">
             {article.author && (
               <span className="flex items-center gap-1.5">
                 <div className="w-7 h-7 rounded-full bg-secondary flex items-center justify-center">
@@ -182,11 +187,12 @@ const ArticlePage = () => {
               </span>
             )}
             <span className="flex items-center gap-1"><Clock className="w-3.5 h-3.5" />{timeAgo}</span>
-          </div>
+            </div>
+          </header>
 
           {/* Primary Video (autoplay) */}
           {allVideos.length > 0 && (
-            <div className="mb-6 space-y-3">
+            <div className="border-b border-border bg-black p-3 md:p-5">
               {allVideos.map((vid, idx) => (
                 <div key={idx} className="rounded-lg overflow-hidden bg-black">
                   {isYouTubeUrl(vid) ? (
@@ -201,9 +207,6 @@ const ArticlePage = () => {
                     <video
                       src={vid}
                       controls
-                      autoPlay={idx === 0}
-                      muted={idx !== 0}
-                      loop
                       playsInline
                       className="w-full max-h-[500px] bg-black"
                       preload="metadata"
@@ -220,7 +223,7 @@ const ArticlePage = () => {
             <img
               src={allImages[0]}
               alt={cleanTitle}
-              className="w-full rounded-lg mb-6 max-h-[500px] object-cover cursor-pointer"
+              className="max-h-[560px] w-full object-cover md:px-10 md:pt-8"
               onClick={() => setLightboxIndex(0)}
               onError={(e) => { e.currentTarget.src = "/assets/hero-news.jpg"; e.currentTarget.onerror = null; }}
             />
@@ -228,7 +231,7 @@ const ArticlePage = () => {
 
           {/* Extra Images Gallery */}
           {allImages.length > 1 && (
-            <div className="mb-6 grid grid-cols-2 md:grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 gap-2 px-5 pt-5 md:grid-cols-3 md:px-10">
               {allImages.slice(allVideos.length > 0 ? 0 : 1).map((img, idx) => (
                 <img
                   key={idx}
@@ -244,12 +247,12 @@ const ArticlePage = () => {
           )}
 
           {cleanDesc && (
-            <p className="text-lg text-muted-foreground mb-6 leading-relaxed">{cleanDesc}</p>
+            <p className="mx-5 mt-8 border-s-4 border-primary/40 ps-5 text-lg font-semibold leading-9 text-muted-foreground md:mx-10">{cleanDesc}</p>
           )}
 
           {cleanContent && (
-            <div className="prose prose-lg max-w-none text-foreground leading-relaxed whitespace-pre-wrap">
-              {cleanContent}
+            <div className="article-copy px-5 pb-8 pt-8 md:px-10 md:pt-10">
+              {contentParagraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
             </div>
           )}
 
@@ -265,7 +268,7 @@ const ArticlePage = () => {
           )}
 
           {/* Source section */}
-          <div className="mt-8 pt-4 border-t border-border">
+          <div className="mx-5 mt-2 border-t border-border px-0 py-6 md:mx-10">
             {/* Alternative source button */}
             {showAltSource && sourceInfo?.alt_source_url && (
               <a
@@ -293,14 +296,14 @@ const ArticlePage = () => {
             )}
           </div>
 
-          <div className="flex items-center gap-3 mt-6 pt-6 border-t border-border">
+          <div className="mx-5 flex items-center gap-3 border-t border-border py-6 md:mx-10">
             <span className="text-sm text-muted-foreground">{isAr ? "مشاركة:" : "Share:"}</span>
             <ShareButtons title={cleanTitle} articleId={article.id} slug={articleSlug} author={article.author} description={cleanDesc} />
           </div>
 
           {/* Site branding footer */}
           {isAr && (
-            <div className="mt-8 pt-6 border-t border-border text-center">
+            <div className="mx-5 mt-2 border-t border-border px-5 py-6 text-center md:mx-10">
               <p className="text-sm font-semibold text-foreground">تابع الأخبار عبر موقع القيادة 24</p>
               <p className="text-xs text-muted-foreground mt-1">#القيادة_24</p>
             </div>
@@ -328,7 +331,7 @@ const ArticlePage = () => {
             </div>
           </div>
         )}
-      </div>
+      </main>
 
       {/* Image Lightbox */}
       {lightboxIndex !== null && allImages[lightboxIndex] && (

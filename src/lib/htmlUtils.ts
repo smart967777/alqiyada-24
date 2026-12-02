@@ -21,7 +21,7 @@ export function decodeHtmlEntities(text: string | null | undefined): string {
   // Strip remaining HTML tags
   result = result.replace(/<[^>]*>/g, '');
   // Clean extra whitespace
-  result = result.replace(/\s+/g, ' ').trim();
+  result = result.replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
   return result;
 }
 
