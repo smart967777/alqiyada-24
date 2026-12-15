@@ -51,3 +51,11 @@ jobs:
           publish_branch: gh-pages
           force_orphan: true
           enable_jekyll: false
+
+      - name: Publish dist to Firebase Hosting
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-service-account.json
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$GOOGLE_APPLICATION_CREDENTIALS"
+          npx --yes firebase-tools deploy --only hosting --project alqiyada-24 --non-interactive
