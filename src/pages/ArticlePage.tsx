@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
-import { collection, doc, getDoc, getDocs, query, where } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, limit, query, where } from "firebase/firestore";
 import { firestore } from "@/integrations/firebase/client";
 import { DBArticle } from "@/hooks/useArticles";
 import SiteHeader from "@/components/SiteHeader";
@@ -22,7 +22,7 @@ const readCachedArticles = (): DBArticle[] => {
   if (typeof window === "undefined") return [];
   return ["ar", "en"].flatMap((language) => {
     try {
-      const cached = JSON.parse(window.localStorage.getItem(`alqiyada24:articles:${language}:v2`) || "[]");
+      const cached = JSON.parse(window.localStorage.getItem(`alqiyada24:articles:${language}:v3`) || "[]");
       return Array.isArray(cached) ? cached : [];
     } catch { return []; }
   });
@@ -38,6 +38,11 @@ const ArticlePage = () => {
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
   useEffect(() => {
+    document.documentElement.classList.remove("dark");
+    localStorage.setItem("alqiada24-theme", "light");
+  }, []);
+
+  useEffect(() => {
     const fetchArticle = async () => {
       if (!slug) return;
       const cachedArticles = readCachedArticles();
@@ -45,6 +50,11 @@ const ArticlePage = () => {
       if (data) {
         setArticle(data as DBArticle);
         setLoading(false);
+        const immediateRelated = cachedArticles
+          .filter((item: any) => item.is_published !== false && item.id !== data.id && item.language === data.language)
+          .sort((a: any, b: any) => (a.category === data.category ? -1 : 0) - (b.category === data.category ? -1 : 0))
+          .slice(0, 6);
+        setRelated(immediateRelated as DBArticle[]);
       }
       if (navigator.onLine !== false) try {
         const bySlug = await getDocs(query(collection(firestore, "articles"), where("slug", "==", slug)));
@@ -67,8 +77,12 @@ const ArticlePage = () => {
       if (data) {
         let relatedData: any[] = cachedArticles.filter((item: any) => item.is_published !== false && item.id !== data.id && item.language === data.language).slice(0, 6);
         try {
-          const relatedSnapshot = await getDocs(query(collection(firestore, "articles"), where("language", "==", data.language)));
-          relatedData = relatedSnapshot.docs.map((item) => ({ id: item.id, ...item.data() })).filter((item: any) => item.is_published !== false && item.id !== data.id).slice(0, 6);
+          const relatedSnapshot = await getDocs(query(collection(firestore, "articles"), where("language", "==", data.language), limit(200)));
+          relatedData = relatedSnapshot.docs
+            .map((item) => ({ id: item.id, ...item.data() }))
+            .filter((item: any) => item.is_published !== false && item.id !== data.id)
+            .sort((a: any, b: any) => (a.category === data.category ? -1 : 0) - (b.category === data.category ? -1 : 0))
+            .slice(0, 6);
         } catch {
           // Cached related stories are enough for offline reading.
         }

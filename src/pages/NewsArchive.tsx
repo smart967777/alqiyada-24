@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams, Link } from "react-router-dom";
 import { useArticles } from "@/hooks/useArticles";
 import SiteHeader from "@/components/SiteHeader";
@@ -7,6 +7,11 @@ import NewsFeedDB from "@/components/NewsFeedDB";
 import { Loader2 } from "lucide-react";
 
 const NewsArchive = () => {
+  useEffect(() => {
+    document.documentElement.classList.remove("dark");
+    localStorage.setItem("alqiada24-theme", "light");
+  }, []);
+
   const [searchParams, setSearchParams] = useSearchParams();
   const lang = (searchParams.get("lang") || "ar") as string;
   const page = parseInt(searchParams.get("page") || "1", 10);

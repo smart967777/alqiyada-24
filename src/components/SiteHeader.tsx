@@ -5,7 +5,6 @@ import { Link } from "react-router-dom";
 import { collection, getDocs } from "firebase/firestore";
 import { firestore } from "@/integrations/firebase/client";
 import { decodeHtmlEntities } from "@/lib/htmlUtils";
-import ThemeToggle from "./ThemeToggle";
 import RadioPlayer from "./RadioPlayer";
 
 interface SearchResult {
@@ -90,7 +89,6 @@ const SiteHeader = () => {
 
           <div className="flex items-center gap-2">
             <RadioPlayer />
-            <ThemeToggle />
             <button
               onClick={() => { setSearchOpen(!searchOpen); setQuery(""); setResults([]); }}
               className="p-2 rounded-lg hover:bg-secondary transition-colors"
