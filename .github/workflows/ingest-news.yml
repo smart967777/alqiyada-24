@@ -1,8 +1,11 @@
 name: Ingest news feeds
 on:
   schedule:
-    - cron: "0 * * * *"
+    - cron: "7 * * * *"
   workflow_dispatch:
+concurrency:
+  group: news-ingestion
+  cancel-in-progress: false
 permissions:
   contents: read
 jobs:
