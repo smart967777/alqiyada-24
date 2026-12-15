@@ -5,7 +5,9 @@ import { componentTagger } from "lovable-tagger";
 import { VitePWA } from "vite-plugin-pwa";
 
 export default defineConfig(({ mode }) => ({
-  base: process.env.GITHUB_ACTIONS ? "/shibam/" : "/",
+  // Firebase Hosting serves the app from the domain root. Override this only
+  // for a host that explicitly provides a sub-path deployment.
+  base: process.env.VITE_BASE_PATH || "/",
   server: {
     host: "0.0.0.0",
     port: 8080,
