@@ -11,10 +11,10 @@ export interface DBArticle {
 }
 
 const PAGE_SIZE = 30;
-const LIVE_ARTICLES_LIMIT = 60;
+const LIVE_ARTICLES_LIMIT = 200;
 const articlesCollection = collection(firestore, "articles");
 const latestArticlesQuery = query(articlesCollection, orderBy("published_at", "desc"), limit(LIVE_ARTICLES_LIMIT));
-const cacheKey = (language: string) => `alqiyada24:articles:${language}:v2`;
+const cacheKey = (language: string) => `alqiyada24:articles:${language}:v3`;
 
 const asArticle = (id: string, value: Record<string, any>): DBArticle => ({
   id, title: value.title || "", description: value.description ?? null, content: value.content ?? null,
@@ -66,7 +66,7 @@ const readCache = (language: string): DBArticle[] => {
 const writeCache = (language: string, articles: DBArticle[]) => {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(cacheKey(language), JSON.stringify(articles.slice(0, 100)));
+    window.localStorage.setItem(cacheKey(language), JSON.stringify(articles.slice(0, 200)));
   } catch {
     // Storage can be unavailable in private browsing; live Firestore remains the source of truth.
   }
