@@ -31,6 +31,7 @@ const extractArticleText = (html = "") => {
 };
 const extractArticleImage = (html = "", pageUrl = "") => {
   const match = html.match(/<meta[^>]+(?:property|name)=["'](?:og:image|twitter:image)["'][^>]+content=["']([^"']+)["'][^>]*>/i)
+    || html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["'](?:og:image|twitter:image)["'][^>]*>/i)
     || html.match(/<link[^>]+rel=["'][^"']*image_src[^"']*["'][^>]+href=["']([^"']+)["'][^>]*>/i);
   if (!match?.[1]) return null;
   try { return new URL(decodeEntities(match[1]), pageUrl).toString(); } catch { return match[1]; }
