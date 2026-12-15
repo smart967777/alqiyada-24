@@ -19,6 +19,8 @@ const AdminSettings = lazy(() => import("./pages/AdminSettings"));
 const AdminRadio = lazy(() => import("./pages/AdminRadio"));
 import ArticlePage from "./pages/ArticlePage";
 import NewsArchive from "./pages/NewsArchive";
+import SectionPage from "./pages/SectionPage";
+const AdminHomepage = lazy(() => import("./pages/AdminHomepage"));
 import ErrorBoundary from "./components/ErrorBoundary";
 
 const queryClient = new QueryClient();
@@ -42,6 +44,7 @@ const App = () => (
           <Route path="/" element={<Index />} />
           <Route path="/article/:slug" element={<ArticlePage />} />
           <Route path="/archive" element={<NewsArchive />} />
+          <Route path="/section" element={<SectionPage />} />
           <Route path="/admin/login" element={<AdminLogin />} />
           <Route
             path="/admin"
@@ -57,6 +60,7 @@ const App = () => (
             <Route path="sources" element={<AdminSources />} />
             <Route path="ai-tools" element={<AdminAiTools />} />
             <Route path="trending" element={<AdminTrending />} />
+            <Route path="homepage" element={<AdminHomepage />} />
             <Route path="settings" element={<AdminSettings />} />
             <Route path="radio" element={<AdminRadio />} />
           </Route>

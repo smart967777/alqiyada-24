@@ -12,6 +12,7 @@ import {
   Menu,
   X,
   Radio,
+  PanelTop,
 } from "lucide-react";
 
 const adminNav = [
@@ -21,6 +22,8 @@ const adminNav = [
   { label: "المصادر", path: "/admin/sources", icon: Link2 },
   { label: "أدوات الذكاء", path: "/admin/ai-tools", icon: Sparkles },
   { label: "الأبحاث والترندات", path: "/admin/trending", icon: TrendingUp },
+  { label: "الصفحة الرئيسية", path: "/admin/homepage", icon: PanelTop },
+  { label: "التغطيات المباشرة", path: "/admin/live", icon: Radio },
   { label: "الراديو", path: "/admin/radio", icon: Radio },
   { label: "الإعدادات", path: "/admin/settings", icon: Settings },
 ];
@@ -104,6 +107,7 @@ const AdminLayout = () => {
           <span className="text-sm font-medium" style={{ color: "hsl(var(--admin-text-muted))" }}>
             {adminNav.find((n) => n.path === location.pathname)?.label || "لوحة التحكم"}
           </span>
+          <a href="/" target="_blank" rel="noreferrer" className="ms-auto text-xs font-bold text-accent">عرض الموقع ↗</a>
         </header>
         <main className="p-4 md:p-6">
           <Outlet />
