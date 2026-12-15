@@ -25,7 +25,7 @@ const slugOf = (a: DBArticle) => `/article/${a.slug || a.id}`;
 const withImage = (a: DBArticle) => (a.image_url?.trim() ? a : null);
 
 /* ---------------- Header ---------------- */
-const AJHeader = ({ categories, ticker }: { categories: string[]; tickerEnabled: boolean }) => {
+const AJHeader = ({ categories, ticker: tickerEnabled }: { categories: string[]; ticker: boolean }) => {
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
