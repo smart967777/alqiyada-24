@@ -29,14 +29,21 @@ const extractArticleText = (html = "") => {
   const match = selectors.map((pattern) => source.match(pattern)).find(Boolean);
   return clean(match ? match[1] : source).slice(0, 30000);
 };
-const fetchFullArticle = async (url, fallback) => {
+const extractArticleImage = (html = "", pageUrl = "") => {
+  const match = html.match(/<meta[^>]+(?:property|name)=["'](?:og:image|twitter:image)["'][^>]+content=["']([^"']+)["'][^>]*>/i)
+    || html.match(/<link[^>]+rel=["'][^"']*image_src[^"']*["'][^>]+href=["']([^"']+)["'][^>]*>/i);
+  if (!match?.[1]) return null;
+  try { return new URL(decodeEntities(match[1]), pageUrl).toString(); } catch { return match[1]; }
+};
+const fetchFullArticle = async (url, fallback, fallbackImage = null) => {
   try {
     const response = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (compatible; Alqiada24NewsBot/1.0)" }, signal: AbortSignal.timeout(9000) });
-    if (!response.ok) return fallback;
-    const text = extractArticleText(await response.text());
-    return text.length >= 240 ? text : fallback;
+    if (!response.ok) return { content: fallback, image: fallbackImage };
+    const html = await response.text();
+    const text = extractArticleText(html);
+    return { content: text.length >= 240 ? text : fallback, image: extractArticleImage(html, url) || fallbackImage };
   } catch {
-    return fallback;
+    return { content: fallback, image: fallbackImage };
   }
 };
 const stripTracking = (url = "") => { try { const u = new URL(url); ["utm_source","utm_medium","utm_campaign","utm_term","utm_content","fbclid","gclid"].forEach((k) => u.searchParams.delete(k)); return u.toString().replace(/\/$/, ""); } catch { return String(url).trim(); } };
@@ -71,8 +78,11 @@ async function main() {
       const xml = await response.text();
       const items = entries(xml).map((e) => parse(e, source)).filter(Boolean).slice(0, 40);
       const fullArticleCount = Math.min(items.length, 12);
-      const fullArticles = await Promise.all(items.slice(0, fullArticleCount).map((item) => fetchFullArticle(item.url, item.content || item.description)));
-      fullArticles.forEach((fullContent, index) => { if (fullContent) items[index].content = fullContent; });
+      const fullArticles = await Promise.all(items.slice(0, fullArticleCount).map((item) => fetchFullArticle(item.url, item.content || item.description, item.image_url)));
+      fullArticles.forEach((result, index) => {
+        if (result.content) items[index].content = result.content;
+        if (!items[index].image_url && result.image) items[index].image_url = result.image;
+      });
       const batch = db.batch();
       for (const item of items) {
         // The deterministic slug keeps the same source item in the same document.
