@@ -78,7 +78,7 @@ async function main() {
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const xml = await response.text();
       const items = entries(xml).map((e) => parse(e, source)).filter(Boolean).slice(0, 40);
-      const fullArticleCount = Math.min(items.length, 12);
+      const fullArticleCount = items.length;
       const fullArticles = await Promise.all(items.slice(0, fullArticleCount).map((item) => fetchFullArticle(item.url, item.content || item.description, item.image_url)));
       fullArticles.forEach((result, index) => {
         if (result.content) items[index].content = result.content;
