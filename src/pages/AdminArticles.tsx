@@ -1,12 +1,15 @@
 import { useState, useEffect, useRef } from "react";
+import { collection, deleteDoc, doc, getDocs, limit, orderBy, query, updateDoc } from "firebase/firestore";
 import {
   Pencil, Trash2, Loader2, X, ImagePlus, Save, Wand2, FileText, Tags,
   RotateCcw, Sparkles, Search as SearchIcon, ListOrdered, Globe, Image as ImageIcon,
   ExternalLink, Info
 } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase, isSupabaseConfigured } from "@/integrations/supabase/client";
+import { firestore } from "@/integrations/firebase/client";
 import { useToast } from "@/hooks/use-toast";
 import { decodeHtmlEntities } from "@/lib/htmlUtils";
+import { withTimeout } from "@/lib/asyncUtils";
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -80,6 +83,7 @@ const fetchJSON = async (body: any) => {
 const AdminArticles = () => {
   const [articles, setArticles] = useState<Article[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editData, setEditData] = useState<Partial<Article>>({});
   const [newImages, setNewImages] = useState<File[]>([]);
@@ -96,19 +100,32 @@ const AdminArticles = () => {
   const { toast } = useToast();
 
   const load = async () => {
-    const { data } = await supabase
-      .from("articles")
-      .select("id, title, description, content, category, language, published_at, is_published, url, image_url, author, hashtags, video_url")
-      .order("published_at", { ascending: false })
-      .limit(100);
-    setArticles((data as Article[]) || []);
-    setLoading(false);
+    setLoading(true); setLoadError("");
+    try {
+      if (isSupabaseConfigured) {
+        const { data, error } = await withTimeout(supabase
+          .from("articles")
+          .select("id, title, description, content, category, language, published_at, is_published, url, image_url, author, hashtags, video_url")
+          .order("published_at", { ascending: false })
+          .limit(100), 15000, "انتهت مهلة تحميل المقالات");
+        if (error) throw error;
+        setArticles((data as Article[]) || []);
+      } else {
+        const snapshot = await withTimeout(getDocs(query(collection(firestore, "articles"), orderBy("published_at", "desc"), limit(100))), 15000, "انتهت مهلة تحميل المقالات");
+        setArticles(snapshot.docs.map((item) => ({ id: item.id, ...item.data() })) as Article[]);
+      }
+    } catch (e: any) {
+      setLoadError(e?.message || "تعذر تحميل المقالات");
+    } finally { setLoading(false); }
   };
 
   useEffect(() => { load(); }, []);
 
   const handleDelete = async (id: string) => {
-    await supabase.from("articles").delete().eq("id", id);
+    if (isSupabaseConfigured) {
+      const { error } = await withTimeout(supabase.from("articles").delete().eq("id", id), 15000, "انتهت مهلة حذف المقال");
+      if (error) { toast({ title: "تعذر الحذف", description: error.message, variant: "destructive" }); return; }
+    } else await withTimeout(deleteDoc(doc(firestore, "articles", id)), 15000, "انتهت مهلة حذف المقال");
     setArticles((prev) => prev.filter((a) => a.id !== id));
     toast({ title: "تم الحذف ✓" });
   };
@@ -164,7 +181,12 @@ const AdminArticles = () => {
         const url = await uploadImage(newImages[0]);
         if (url) updates.image_url = url;
       }
-      await supabase.from("articles").update(updates).eq("id", id);
+      if (isSupabaseConfigured) {
+        const { error } = await withTimeout(supabase.from("articles").update(updates).eq("id", id), 15000, "انتهت مهلة تحديث المقال");
+        if (error) throw error;
+      } else {
+        await withTimeout(updateDoc(doc(firestore, "articles", id), updates as Record<string, any>), 15000, "انتهت مهلة تحديث المقال");
+      }
       toast({ title: "تم التحديث ✓" });
       setEditingId(null);
       load();
@@ -513,6 +535,11 @@ const AdminArticles = () => {
       <div className="admin-surface overflow-hidden">
         {loading ? (
           <div className="flex justify-center py-8"><Loader2 className="w-6 h-6 animate-spin" style={{ color: "hsl(var(--admin-text-muted))" }} /></div>
+        ) : loadError ? (
+          <div className="py-8 text-center space-y-3">
+            <p className="text-sm text-red-400">{loadError}</p>
+            <button onClick={load} className="btn-admin-primary text-sm">إعادة المحاولة</button>
+          </div>
         ) : filtered.length === 0 ? (
           <p className="text-sm text-center py-8" style={{ color: "hsl(var(--admin-text-muted))" }}>لا توجد مقالات</p>
         ) : (

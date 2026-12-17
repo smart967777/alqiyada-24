@@ -1,7 +1,10 @@
 import { useState, useRef } from "react";
+import { addDoc, collection } from "firebase/firestore";
+import { firestore } from "@/integrations/firebase/client";
 import { Save, Loader2, ImagePlus, X, Wand2, Upload, Video } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase, isSupabaseConfigured } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { withTimeout } from "@/lib/asyncUtils";
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -21,6 +24,7 @@ const AdminAddArticle = () => {
   const [authorImage, setAuthorImage] = useState<File | null>(null);
   const [authorImagePreview, setAuthorImagePreview] = useState<string>("");
   const [publishing, setPublishing] = useState(false);
+  const [publishingStage, setPublishingStage] = useState("");
   const [aiEnhancing, setAiEnhancing] = useState(false);
   const [enhancedTitle, setEnhancedTitle] = useState("");
   const [enhancedSummary, setEnhancedSummary] = useState("");
@@ -64,7 +68,7 @@ const AdminAddArticle = () => {
   const uploadImage = async (file: File): Promise<string | null> => {
     const ext = file.name.split(".").pop();
     const path = `${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
-    const { error } = await supabase.storage.from("article-images").upload(path, file);
+    const { error } = await withTimeout(supabase.storage.from("article-images").upload(path, file), 20000, "انتهت مهلة رفع الصورة");
     if (error) { console.error("Upload error:", error); return null; }
     const { data } = supabase.storage.from("article-images").getPublicUrl(path);
     return data.publicUrl;
@@ -177,7 +181,7 @@ const AdminAddArticle = () => {
   const uploadVideo = async (file: File): Promise<string | null> => {
     const ext = file.name.split(".").pop();
     const path = `videos/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
-    const { error } = await supabase.storage.from("article-images").upload(path, file);
+    const { error } = await withTimeout(supabase.storage.from("article-images").upload(path, file), 60000, "انتهت مهلة رفع الفيديو");
     if (error) { console.error("Video upload error:", error); return null; }
     const { data } = supabase.storage.from("article-images").getPublicUrl(path);
     return data.publicUrl;
@@ -187,19 +191,22 @@ const AdminAddArticle = () => {
     if (!title) { toast({ title: "العنوان مطلوب", variant: "destructive" }); return; }
     setPublishing(true);
     try {
+      setPublishingStage("جاري تجهيز الصورة...");
       let imageUrl: string | null = null;
-      if (images.length > 0) {
+      if (images.length > 0 && isSupabaseConfigured) {
         imageUrl = await uploadImage(images[0]);
       }
 
       let uploadedVideoUrl: string | null = null;
-      if (videoFile) {
+      if (videoFile && isSupabaseConfigured) {
+        setPublishingStage("جاري رفع الفيديو...");
         setUploadingVideo(true);
         uploadedVideoUrl = await uploadVideo(videoFile);
         setUploadingVideo(false);
       }
 
-      const { error } = await supabase.from("articles").insert({
+      setPublishingStage("جاري حفظ المقال ونشره...");
+      const payload = {
         title: enhancedTitle || title,
         description: enhancedSummary || description,
         content,
@@ -211,19 +218,26 @@ const AdminAddArticle = () => {
         url: `manual-${Date.now()}`,
         is_published: true,
         is_ai_generated: false,
-      } as any);
-
-      if (error) throw error;
-      toast({ title: "تم نشر المقال بنجاح ✓" });
+        published_at: new Date().toISOString(),
+        created_at: new Date().toISOString(),
+      };
+      if (isSupabaseConfigured) {
+        const { error } = await withTimeout(supabase.from("articles").insert(payload as any), 20000, "انتهت مهلة حفظ المقال في الخادم");
+        if (error) throw error;
+      } else {
+        await withTimeout(addDoc(collection(firestore, "articles"), payload), 15000, "انتهت مهلة نشر المقال في Firestore");
+      }
+      toast({ title: "تم نشر المقال بنجاح ✓", description: "سيظهر المقال في الموقع بعد تحديث المصدر العام." });
       setTitle(""); setDescription(""); setContent(""); setAuthor("");
       setCategory(""); setImages([]); setImagePreviews([]);
       setEnhancedTitle(""); setEnhancedSummary(""); setSuggestedCategory("");
       setShowAiResults(false); setVideoFile(null); setVideoPreview(""); setVideoUrl("");
     } catch (e: any) {
-      toast({ title: "خطأ", description: e.message, variant: "destructive" });
+      toast({ title: "تعذر نشر المقال", description: e?.message || "حدث خطأ غير معروف. حاول مرة أخرى.", variant: "destructive" });
     } finally {
       setPublishing(false);
       setUploadingVideo(false);
+      setPublishingStage("");
     }
   };
 
@@ -338,7 +352,7 @@ const AdminAddArticle = () => {
           </button>
           <button onClick={handlePublish} disabled={publishing || !title} className="btn-admin-primary flex items-center gap-2 disabled:opacity-50">
             {publishing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-            نشر المقال
+            {publishing ? (publishingStage || "جاري النشر...") : "نشر المقال"}
           </button>
         </div>
       </div>

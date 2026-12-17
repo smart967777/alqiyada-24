@@ -1,7 +1,10 @@
 import { useState, useEffect, useRef } from "react";
+import { addDoc, collection, deleteDoc, doc, getDocs, updateDoc } from "firebase/firestore";
 import { Radio, Plus, Trash2, Loader2, Save, X, Play, Pause, Check, AlertCircle, GripVertical, Upload, FileUp, CheckSquare, Square } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase, isSupabaseConfigured } from "@/integrations/supabase/client";
+import { firestore } from "@/integrations/firebase/client";
 import { useToast } from "@/hooks/use-toast";
+import { withTimeout } from "@/lib/asyncUtils";
 
 interface Station {
   id: string;
@@ -21,6 +24,7 @@ interface Station {
 const AdminRadio = () => {
   const [stations, setStations] = useState<Station[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [editing, setEditing] = useState<Station | null>(null);
   const [adding, setAdding] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -37,9 +41,19 @@ const AdminRadio = () => {
   const [csvImporting, setCsvImporting] = useState(false);
 
   const load = async () => {
-    const { data } = await supabase.from("radio_stations").select("*").order("sort_order", { ascending: true });
-    setStations((data as Station[]) || []);
-    setLoading(false);
+    setLoading(true); setLoadError("");
+    if (!isSupabaseConfigured) { setLoadError("إعدادات Supabase غير موجودة في نسخة الموقع الحالية."); setLoading(false); return; }
+    try {
+      if (isSupabaseConfigured) {
+        const { data, error } = await withTimeout(supabase.from("radio_stations").select("*").order("sort_order", { ascending: true }), 15000, "انتهت مهلة تحميل محطات الراديو");
+        if (error) throw error;
+        setStations((data as Station[]) || []);
+      } else {
+        const snapshot = await withTimeout(getDocs(collection(firestore, "radio_stations")), 15000, "انتهت مهلة تحميل محطات الراديو");
+        setStations(snapshot.docs.map((item) => ({ id: item.id, ...item.data() })) as Station[]);
+      }
+    } catch (e: any) { setLoadError(e?.message || "تعذر تحميل محطات الراديو"); }
+    finally { setLoading(false); }
   };
 
   useEffect(() => { load(); }, []);
@@ -76,11 +90,13 @@ const AdminRadio = () => {
       country: form.country || "YE",
     };
     try {
-      if (editing) {
-        await supabase.from("radio_stations").update(payload).eq("id", editing.id);
-      } else {
-        await supabase.from("radio_stations").insert(payload);
-      }
+      if (isSupabaseConfigured) {
+        const result = editing
+          ? await withTimeout(supabase.from("radio_stations").update(payload).eq("id", editing.id), 15000, "انتهت مهلة تحديث المحطة")
+          : await withTimeout(supabase.from("radio_stations").insert(payload), 15000, "انتهت مهلة إضافة المحطة");
+        if (result.error) throw result.error;
+      } else if (editing) await withTimeout(updateDoc(doc(firestore, "radio_stations", editing.id), payload), 15000, "انتهت مهلة تحديث المحطة");
+      else await withTimeout(addDoc(collection(firestore, "radio_stations"), { ...payload, sort_order: stations.length, is_active: true }), 15000, "انتهت مهلة إضافة المحطة");
       toast({ title: editing ? "تم التحديث ✓" : "تمت الإضافة ✓" });
       resetForm();
       load();
@@ -90,7 +106,10 @@ const AdminRadio = () => {
   };
 
   const handleDelete = async (id: string) => {
-    await supabase.from("radio_stations").delete().eq("id", id);
+    if (isSupabaseConfigured) {
+      const { error } = await withTimeout(supabase.from("radio_stations").delete().eq("id", id), 15000, "انتهت مهلة حذف المحطة");
+      if (error) { toast({ title: "تعذر الحذف", description: error.message, variant: "destructive" }); return; }
+    } else await withTimeout(deleteDoc(doc(firestore, "radio_stations", id)), 15000, "انتهت مهلة حذف المحطة");
     toast({ title: "تم الحذف ✓" });
     load();
   };
@@ -319,6 +338,8 @@ const AdminRadio = () => {
       <div className="admin-surface overflow-hidden">
         {loading ? (
           <div className="flex justify-center py-8"><Loader2 className="w-6 h-6 animate-spin" style={{ color: "hsl(var(--admin-text-muted))" }} /></div>
+        ) : loadError ? (
+          <div className="py-8 text-center space-y-3"><p className="text-sm text-red-400">{loadError}</p><button onClick={load} className="btn-admin-primary text-sm">إعادة المحاولة</button></div>
         ) : stations.length === 0 ? (
           <p className="text-sm text-center py-8" style={{ color: "hsl(var(--admin-text-muted))" }}>لا توجد محطات راديو</p>
         ) : (

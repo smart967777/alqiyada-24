@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Lock, User, Loader2 } from "lucide-react";
 import { signInWithEmailAndPassword } from "firebase/auth";
 import { firebaseAuth } from "@/integrations/firebase/client";
+import { withTimeout } from "@/lib/asyncUtils";
 
 const AdminLogin = () => {
   const [username, setUsername] = useState(""); const [password, setPassword] = useState("");
@@ -11,10 +12,10 @@ const AdminLogin = () => {
     event.preventDefault(); setError(""); setLoading(true);
     const email = username.includes("@") ? username.trim() : `${username.trim()}@alqiyada24.local`;
     try {
-      await signInWithEmailAndPassword(firebaseAuth, email, password);
+      await withTimeout(signInWithEmailAndPassword(firebaseAuth, email, password), 15000, "انتهت مهلة تسجيل الدخول. تحقق من اتصال الإنترنت.");
       sessionStorage.setItem("alqiada24_admin", "true"); navigate("/admin/dashboard", { replace: true });
     } catch (e: any) {
-      const message = e?.code === "auth/invalid-credential" || e?.code === "auth/user-not-found" ? "بيانات الدخول غير صحيحة" : "تعذر تسجيل الدخول. تحقق من إعداد Firebase.";
+      const message = e?.code === "auth/invalid-credential" || e?.code === "auth/user-not-found" ? "بيانات الدخول غير صحيحة" : e?.message || "تعذر تسجيل الدخول. تحقق من إعداد Firebase.";
       setError(message);
     } finally { setLoading(false); }
   };
