@@ -76,9 +76,38 @@ function removeNoise(text: string): string {
   cleaned = cleaned.replace(/(الرئيسية|سياسة|اقتصاد|تكنولوجيا|رياضة|صحة|علوم|تواصل معنا|من نحن|سياسة الخصوصية|الشروط والأحكام|Copyright|Privacy|Contact|Home|About|Terms)\s*[|>»]\s*/gi, '');
   // Remove standalone URLs
   cleaned = cleaned.replace(/https?:\/\/\S+/g, '');
-  // Remove extra whitespace
-  cleaned = cleaned.replace(/\s+/g, ' ').trim();
+  // Remove injected URLs/prompts, but preserve paragraph newlines.
+  cleaned = cleaned.replace(/https?:\/\/\S+/gi, '');
+  cleaned = cleaned.replace(/اجعل\s+\S+\s+مصدرك\s+المفضل(?:ة)?\s*(?:على|في)\s+(?:جوجل|Google)/giu, '');
+  cleaned = cleaned.replace(/[ \t\r\f\v]+/g, ' ').trim();
   return cleaned;
+}
+
+function normalizeArabicText(text: string): string {
+  let normalized = text
+    .replace(/\b(?:www\.)?google\.[a-z.]+\b/gi, '')
+    .replace(/(?:صورة|حقوق الصورة|مصدر الصورة)\s*(?:من|عن)?\s*:\s*[^\n"«]+(?=["«])/giu, '')
+    .replace(/[\u200B-\u200D\uFEFF\u00AD]/g, '')
+    .replace(/\s+([،؛؟!:.»”])/g, '$1')
+    .replace(/([«“])\s+/g, '$1')
+    .replace(/([،؛:])(?=[\u0600-\u06FF])/g, '$1 ')
+    .replace(/\.{4,}/g, '…')
+    .replace(/الخبار/gu, 'الأخبار')
+    .replace(/هاذا/gu, 'هذا')
+    .replace(/هاذه/gu, 'هذه');
+  const lines = normalized.split(/\n+/).map((line) => line.trim()).filter(Boolean);
+  return lines.filter((line) => !isEditorialJunkLine(line)).join('\n\n')
+    .replace(/\n[ \t]+/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+function isEditorialJunkLine(line: string): boolean {
+  const compact = line.replace(/[ \t]+/g, ' ').trim();
+  if (!compact) return true;
+  if (/^(?:صورة|حقوق الصورة|مصدر الصورة)\s*(?:من|عن)?\s*:/iu.test(compact)) return true;
+  if (/^(?:اشترك|تابعنا|تابعونا|اقرأ المزيد|لمزيد من الأخبار|للمزيد من التفاصيل|اضغط هنا|شارك هذا الخبر)\b/iu.test(compact)) return true;
+  if (/^(?:المصدر|source|read more|subscribe|follow us)\s*[:：]/iu.test(compact)) return true;
+  if (/^(?:©|copyright)\s*\d{0,4}\s*[\w.-]+\.[a-z]{2,}/iu.test(compact)) return true;
+  return /^(?:https?:\/\/)?(?:www\.)?[\w-]+\.(?:com|net|org|de|fr|co\.uk)(?:\/\S*)?$/iu.test(compact);
 }
 
 // 4. Convert structural HTML to text preserving readability
@@ -98,8 +127,9 @@ function htmlToStructuredText(html: string): string {
   text = decodeEntities(text);
   // Remove emojis
   text = removeEmojis(text);
-  // Remove noise
+  // Remove noise and apply conservative Arabic normalization.
   text = removeNoise(text);
+  text = normalizeArabicText(text);
   // Normalize: collapse multiple newlines to max 2
   text = text.replace(/\n{3,}/g, '\n\n');
   // Remove invisible characters (zero-width, BOM, etc.)
@@ -121,6 +151,7 @@ function cleanText(html: string): string {
   text = removeEmojis(text);
   // Remove noise
   text = removeNoise(text);
+  text = normalizeArabicText(text);
   // Normalize whitespace
   text = text.replace(/\s+/g, ' ').trim();
   return text;

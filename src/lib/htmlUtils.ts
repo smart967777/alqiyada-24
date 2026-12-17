@@ -57,6 +57,43 @@ function removeNoise(text: string): string {
   return cleaned;
 }
 
+/** Conservative Arabic normalization for imported copy. It never summarizes,
+ * translates, or invents facts, names, dates, or numbers. */
+export function normalizeArabicText(text: string | null | undefined): string {
+  if (!text) return '';
+  let normalized = text
+    .replace(/https?:\/\/\S+/gi, '')
+    .replace(/\b(?:www\.)?google\.[a-z.]+\b/gi, '')
+    .replace(/اجعل\s+\S+\s+مصدرك\s+المفضل(?:ة)?\s*(?:على|في)\s+(?:جوجل|Google)/giu, '')
+    .replace(/(?:صورة|حقوق الصورة|مصدر الصورة)\s*(?:من|عن)?\s*:\s*[^\n"«]+(?=["«])/giu, '')
+    .replace(/[\u200B-\u200D\uFEFF\u00AD]/g, '')
+    .replace(/[ \t]+/g, ' ')
+    .replace(/\s+([،؛؟!:.»”])/g, '$1')
+    .replace(/([«“])\s+/g, '$1')
+    .replace(/([،؛:])(?=[\u0600-\u06FF])/g, '$1 ')
+    .replace(/\.{4,}/g, '…');
+  const safeCorrections: Array<[RegExp, string]> = [
+    [/الخبار/gu, 'الأخبار'],
+    [/هاذا/gu, 'هذا'],
+    [/هاذه/gu, 'هذه'],
+  ];
+  for (const [pattern, replacement] of safeCorrections) normalized = normalized.replace(pattern, replacement);
+  const lines = normalized.split(/\n+/).map((line) => line.trim()).filter(Boolean);
+  const cleanLines = lines.filter((line) => !isEditorialJunkLine(line));
+  return cleanLines.join('\n\n').replace(/\n[ \t]+/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+function isEditorialJunkLine(line: string): boolean {
+  const compact = line.replace(/[ \t]+/g, ' ').trim();
+  if (!compact) return true;
+  if (/^(?:صورة|حقوق الصورة|مصدر الصورة)\s*(?:من|عن)?\s*:/iu.test(compact)) return true;
+  if (/^(?:اشترك|تابعنا|تابعونا|اقرأ المزيد|لمزيد من الأخبار|للمزيد من التفاصيل|اضغط هنا|شارك هذا الخبر)\b/iu.test(compact)) return true;
+  if (/^(?:المصدر|source|read more|subscribe|follow us)\s*[:：]/iu.test(compact)) return true;
+  if (/^(?:©|copyright)\s*\d{0,4}\s*[\w.-]+\.[a-z]{2,}/iu.test(compact)) return true;
+  if (/^(?:https?:\/\/)?(?:www\.)?[\w-]+\.(?:com|net|org|de|fr|co\.uk)(?:\/\S*)?$/iu.test(compact)) return true;
+  return false;
+}
+
 export function cleanArticleContent(html: string | null | undefined): string {
   if (!html) return '';
   let text = html;
@@ -74,8 +111,7 @@ export function cleanArticleContent(html: string | null | undefined): string {
   text = removeEmojis(text);
   // Remove noise
   text = removeNoise(text);
-  // Remove invisible characters
-  text = text.replace(/[\u200B-\u200D\uFEFF\u00AD]/g, '');
+  text = normalizeArabicText(text);
   // Fix excessive newlines
   text = text.replace(/\n{3,}/g, '\n\n').trim();
   return text;
@@ -122,6 +158,7 @@ export function cleanTitle(text: string | null | undefined): string {
   let cleaned = decodeHtmlEntities(text);
   cleaned = removeEmojis(cleaned);
   cleaned = removeNoise(cleaned);
+  cleaned = normalizeArabicText(cleaned);
   cleaned = cleaned.replace(/<[^>]*>/g, '');
   cleaned = cleaned.replace(/\s+/g, ' ').trim();
   return cleaned;
