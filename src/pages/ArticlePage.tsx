@@ -10,7 +10,7 @@ import { ArrowRight, Clock, Loader2, ExternalLink, User, Play, ChevronLeft, Chev
 import { formatDistanceToNow } from "date-fns";
 import { ar } from "date-fns/locale";
 import { Helmet } from "react-helmet-async";
-import { decodeHtmlEntities, cleanArticleContent } from "@/lib/htmlUtils";
+import { decodeHtmlEntities, formatArticleBlocks } from "@/lib/htmlUtils";
 
 interface SourceInfo {
   hide_original_source?: boolean;
@@ -123,8 +123,7 @@ const ArticlePage = () => {
   const siteUrl = `${window.location.origin}/article/${articleSlug}`;
   const cleanTitle = decodeHtmlEntities(article.title);
   const cleanDesc = decodeHtmlEntities(article.description);
-  const cleanContent = cleanArticleContent(article.content);
-  const contentParagraphs = cleanContent.split(/\n{2,}/).map((paragraph) => paragraph.trim()).filter(Boolean);
+  const contentBlocks = formatArticleBlocks(article.content);
 
   const hideSource = sourceInfo?.hide_original_source;
   const showAltSource = hideSource && sourceInfo?.alt_source_name;
@@ -154,6 +153,7 @@ const ArticlePage = () => {
   const allVideos = [videoUrl, ...extraVideos].filter((u, i, arr) => u && u.trim() !== '' && arr.indexOf(u) === i);
 
   const isYouTubeUrl = (url: string) => url.includes('youtube.com') || url.includes('youtu.be');
+  const isDirectVideo = (url: string) => /\.(mp4|webm|ogg|mov)(?:\?|$)/i.test(url);
   const getYouTubeEmbed = (url: string) => {
     const match = url.match(/(?:v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
     return match ? `https://www.youtube.com/embed/${match[1]}?autoplay=1` : url;
@@ -213,11 +213,12 @@ const ArticlePage = () => {
                     <iframe
                       src={getYouTubeEmbed(vid)}
                       className="w-full aspect-video"
+                      loading="lazy"
                       allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                       allowFullScreen
                       title={`video-${idx}`}
                     />
-                  ) : (
+                  ) : isDirectVideo(vid) ? (
                     <video
                       src={vid}
                       controls
@@ -226,6 +227,10 @@ const ArticlePage = () => {
                       preload="metadata"
                       poster={allImages[0] || undefined}
                     />
+                  ) : (
+                    <a href={vid} target="_blank" rel="noopener noreferrer" className="block p-6 text-center text-white underline">
+                      فتح الفيديو من المصدر
+                    </a>
                   )}
                 </div>
               ))}
@@ -264,9 +269,16 @@ const ArticlePage = () => {
             <p className="mx-5 mt-8 border-s-4 border-primary/40 ps-5 text-lg font-semibold leading-9 text-muted-foreground md:mx-10">{cleanDesc}</p>
           )}
 
-          {cleanContent && (
+          {contentBlocks.length > 0 && (
             <div className="article-copy px-5 pb-8 pt-8 md:px-10 md:pt-10">
-              {contentParagraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
+              {contentBlocks.map((block, index) => {
+                if (block.type === "heading") return <h2 key={index} className="article-subheading">{block.text}</h2>;
+                if (block.type === "question") return <p key={index} className="article-question">{block.text}</p>;
+                if (block.type === "quote") return <blockquote key={index} className="article-quote">{block.text}</blockquote>;
+                if (block.type === "ordered") return <p key={index} className="article-list-item"><strong>{index + 1}.</strong> {block.text}</p>;
+                if (block.type === "unordered") return <p key={index} className="article-list-item"><strong>•</strong> {block.text}</p>;
+                return <p key={index}>{block.text}</p>;
+              })}
             </div>
           )}
 

@@ -41,7 +41,7 @@ export function removeEmojis(text: string): string {
     .replace(/[\u{1FA70}-\u{1FAFF}]/gu, '')
     .replace(/[\u{2300}-\u{23FF}]/gu, '')
     .replace(/[\u{200D}\u{FE0F}\u{20E3}]/g, '')
-    .replace(/\s+/g, ' ')
+    .replace(/[ \t\r\f\v]+/g, ' ')
     .trim();
 }
 
@@ -53,7 +53,7 @@ function removeNoise(text: string): string {
   cleaned = cleaned.replace(/منذ\s+\d+\s+(دقيقة|دقائق|ساعة|ساعات|يوم|أيام|أسبوع|أسابيع|شهر|أشهر|سنة|سنين)/g, '');
   cleaned = cleaned.replace(/\d+\s+(min|mins|minute|minutes|hour|hours|day|days|week|weeks|month|months|year|years)\s+ago/gi, '');
   cleaned = cleaned.replace(/(الرئيسية|سياسة|اقتصاد|تكنولوجيا|رياضة|صحة|علوم|تواصل معنا|من نسياسة الخصوصية|الشروط والأحكام|Copyright|Privacy|Contact|Home|About|Terms)\s*[|>»]\s*/gi, '');
-  cleaned = cleaned.replace(/\s+/g, ' ').trim();
+  cleaned = cleaned.replace(/[ \t\r\f\v]+/g, ' ').trim();
   return cleaned;
 }
 
@@ -79,6 +79,40 @@ export function cleanArticleContent(html: string | null | undefined): string {
   // Fix excessive newlines
   text = text.replace(/\n{3,}/g, '\n\n').trim();
   return text;
+}
+
+export type ArticleBlock = {
+  type: 'paragraph' | 'heading' | 'question' | 'quote' | 'ordered' | 'unordered';
+  text: string;
+};
+
+/**
+ * Turns imported or manually entered plain text into readable editorial blocks.
+ * It deliberately does not rewrite or remove content; it only adds presentation
+ * structure from existing line breaks, punctuation, list markers and quotes.
+ */
+export function formatArticleBlocks(content: string | null | undefined): ArticleBlock[] {
+  const cleaned = cleanArticleContent(content);
+  if (!cleaned) return [];
+  const sourceLines = cleaned.split(/\n+/).map((line) => line.trim()).filter(Boolean);
+  const lines = sourceLines.length > 1 ? sourceLines : cleaned
+    .split(/(?<=[.!؟!])\s+(?=[\u0600-\u06FFA-Za-z0-9"«])/u)
+    .reduce<string[]>((groups, sentence) => {
+      const previous = groups[groups.length - 1];
+      if (previous && previous.length < 260) groups[groups.length - 1] = `${previous} ${sentence}`;
+      else groups.push(sentence);
+      return groups;
+    }, []);
+
+  return lines.map((line) => {
+    const text = line.trim();
+    if (/^\d+[.)]\s+/.test(text) || /^[٠-٩]+[.)]\s+/.test(text)) return { type: 'ordered', text: text.replace(/^(\d+|[٠-٩]+)[.)]\s+/, '') };
+    if (/^[أبجدهـ][.)،:-]\s+/.test(text) || /^[-•●▪]\s+/.test(text)) return { type: 'unordered', text: text.replace(/^[-•●▪أبجدهـ][.)،:-]?\s+/, '') };
+    if (/^[«“”"].*[»“”"]$/.test(text) || /^(قال|وقالت|وصرح|وصرحت|بحسب|أفاد|أفادت)\s/.test(text)) return { type: 'quote', text };
+    if (/[؟?]$/.test(text)) return { type: 'question', text };
+    if (text.length <= 100 && !/[.!؟!?،]$/.test(text) && (/[:：]$/.test(text) || /^[\u0600-\u06FFA-Za-z\s-]{3,}$/.test(text))) return { type: 'heading', text };
+    return { type: 'paragraph', text };
+  });
 }
 
 // Clean title: remove emojis, symbols, noise

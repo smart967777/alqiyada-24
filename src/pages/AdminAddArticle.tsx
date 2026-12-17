@@ -28,6 +28,7 @@ const AdminAddArticle = () => {
   const [showAiResults, setShowAiResults] = useState(false);
   const [videoFile, setVideoFile] = useState<File | null>(null);
   const [videoPreview, setVideoPreview] = useState("");
+  const [videoUrl, setVideoUrl] = useState("");
   const [uploadingVideo, setUploadingVideo] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const authorFileRef = useRef<HTMLInputElement>(null);
@@ -191,10 +192,10 @@ const AdminAddArticle = () => {
         imageUrl = await uploadImage(images[0]);
       }
 
-      let videoUrl: string | null = null;
+      let uploadedVideoUrl: string | null = null;
       if (videoFile) {
         setUploadingVideo(true);
-        videoUrl = await uploadVideo(videoFile);
+        uploadedVideoUrl = await uploadVideo(videoFile);
         setUploadingVideo(false);
       }
 
@@ -206,7 +207,7 @@ const AdminAddArticle = () => {
         category: category || suggestedCategory || (language === "ar" ? "عام" : "General"),
         language,
         image_url: imageUrl,
-        video_url: videoUrl,
+        video_url: videoUrl.trim() || uploadedVideoUrl,
         url: `manual-${Date.now()}`,
         is_published: true,
         is_ai_generated: false,
@@ -217,7 +218,7 @@ const AdminAddArticle = () => {
       setTitle(""); setDescription(""); setContent(""); setAuthor("");
       setCategory(""); setImages([]); setImagePreviews([]);
       setEnhancedTitle(""); setEnhancedSummary(""); setSuggestedCategory("");
-      setShowAiResults(false); setVideoFile(null); setVideoPreview("");
+      setShowAiResults(false); setVideoFile(null); setVideoPreview(""); setVideoUrl("");
     } catch (e: any) {
       toast({ title: "خطأ", description: e.message, variant: "destructive" });
     } finally {
@@ -279,6 +280,8 @@ const AdminAddArticle = () => {
         {/* Video Upload */}
         <div>
           <label className="block text-sm mb-1.5" style={{ color: "hsl(var(--admin-text-muted))" }}>فيديو المقال (اختياري)</label>
+          <input type="url" value={videoUrl} onChange={(e) => setVideoUrl(e.target.value)} className="admin-input mb-3" dir="ltr" placeholder="https://youtube.com/... أو رابط فيديو مباشر" />
+          <p className="text-xs mb-3" style={{ color: "hsl(var(--admin-text-muted))" }}>يدعم YouTube وروابط الفيديو المباشرة. روابط Facebook وX تُحفظ وتظهر كرابط آمن إذا لم يسمح المصدر بالتضمين.</p>
           <div className="flex items-center gap-3">
             {videoPreview && (
               <div className="relative w-48 h-28 rounded-lg overflow-hidden border border-border">

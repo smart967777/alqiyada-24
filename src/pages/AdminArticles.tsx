@@ -27,6 +27,7 @@ interface Article {
   image_url: string | null;
   author: string | null;
   hashtags: string[] | null;
+  video_url: string | null;
 }
 
 const streamAI = async (body: any, onDelta: (text: string) => void) => {
@@ -97,7 +98,7 @@ const AdminArticles = () => {
   const load = async () => {
     const { data } = await supabase
       .from("articles")
-      .select("id, title, description, content, category, language, published_at, is_published, url, image_url, author, hashtags")
+      .select("id, title, description, content, category, language, published_at, is_published, url, image_url, author, hashtags, video_url")
       .order("published_at", { ascending: false })
       .limit(100);
     setArticles((data as Article[]) || []);
@@ -124,6 +125,7 @@ const AdminArticles = () => {
       image_url: article.image_url,
       url: article.url,
       hashtags: article.hashtags || [],
+      video_url: article.video_url || "",
     });
     setNewImages([]);
     setNewImagePreviews([]);
@@ -359,6 +361,12 @@ const AdminArticles = () => {
               </div>
             </div>
           )}
+
+          <div>
+            <label className="block text-sm mb-1.5 font-medium" style={{ color: "hsl(var(--admin-text-muted))" }}>رابط الفيديو (اختياري)</label>
+            <input type="url" value={editData.video_url ?? ""} onChange={(e) => setEditData((d) => ({ ...d, video_url: e.target.value }))} className="admin-input" dir="ltr" placeholder="YouTube أو Facebook Reels أو X أو رابط مباشر" />
+            <p className="text-xs mt-1" style={{ color: "hsl(var(--admin-text-muted))" }}>يُحفظ الرابط كما هو ويُعرض داخل المقال عندما يسمح المصدر بالتضمين.</p>
+          </div>
 
           {/* Advanced AI Tools */}
           <div className="p-3 rounded-lg space-y-3" style={{ background: "hsl(var(--admin-bg))", border: "1px solid hsl(var(--admin-border))" }}>

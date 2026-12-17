@@ -219,6 +219,46 @@
   margin-bottom: 0;
 }
 
+.article-copy .article-subheading {
+  margin: 2rem 0 0.8rem;
+  color: hsl(var(--navy));
+  font-size: 1.35rem;
+  font-weight: 800;
+  line-height: 1.7;
+  border-inline-start: 4px solid hsl(var(--accent));
+  padding-inline-start: 0.8rem;
+}
+
+.article-copy .article-question {
+  margin: 1.5rem 0;
+  padding: 0.9rem 1rem;
+  border-radius: 0.75rem;
+  background: hsl(var(--primary) / 0.07);
+  color: hsl(var(--navy));
+  font-weight: 750;
+}
+
+.article-copy .article-quote {
+  margin: 1.5rem 0;
+  border-inline-start: 4px solid hsl(var(--accent));
+  padding: 0.8rem 1rem;
+  color: hsl(var(--navy-light));
+  font-size: 1.08em;
+  font-weight: 600;
+  font-style: normal;
+  background: hsl(var(--muted) / 0.55);
+}
+
+.article-copy .article-list-item {
+  margin: 0.55rem 0;
+  padding-inline-start: 0.5rem;
+}
+
+.article-copy .article-list-item strong {
+  color: hsl(var(--accent));
+  margin-inline-end: 0.35rem;
+}
+
 @media (max-width: 640px) {
   .article-copy {
     font-size: 1.04rem;
