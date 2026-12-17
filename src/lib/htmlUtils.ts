@@ -110,7 +110,8 @@ export function formatArticleBlocks(content: string | null | undefined): Article
     if (/^[أبجدهـ][.)،:-]\s+/.test(text) || /^[-•●▪]\s+/.test(text)) return { type: 'unordered', text: text.replace(/^[-•●▪أبجدهـ][.)،:-]?\s+/, '') };
     if (/^[«“”"].*[»“”"]$/.test(text) || /^(قال|وقالت|وصرح|وصرحت|بحسب|أفاد|أفادت)\s/.test(text)) return { type: 'quote', text };
     if (/[؟?]$/.test(text)) return { type: 'question', text };
-    if (text.length <= 100 && !/[.!؟!?،]$/.test(text) && (/[:：]$/.test(text) || /^[\u0600-\u06FFA-Za-z\s-]{3,}$/.test(text))) return { type: 'heading', text };
+    if (/^#{1,3}\s+/.test(text)) return { type: 'heading', text: text.replace(/^#{1,3}\s+/, '') };
+    if (text.length <= 100 && !/[.!؟!?،]$/.test(text) && (/[:：]$/.test(text) || /^(أولاً|ثانياً|ثالثاً|رابعاً|مقدمة|خلفية|التفاصيل|النتائج|الخلاصة|ما القصة|ما الجديد|أبرز النقاط)\b/u.test(text))) return { type: 'heading', text };
     return { type: 'paragraph', text };
   });
 }
